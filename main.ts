@@ -63,6 +63,20 @@ for (const entry of posts) {
 
 if (handles.size !== 1)
   refuse(`all posts must share one account, found ${[...handles].join(", ")}`);
+if (handles.has("makefunai"))
+  refuse("the posts must not come from make.fun's own account");
+
+// An X status id is a snowflake: its high bits hold the creation time
+// in milliseconds since the Twitter epoch. The round asks for the
+// posts to be spaced out, so refuse a list whose neighbouring posts
+// landed less than ten minutes apart.
+const twitterEpochMs = 1288834974657n;
+const postedAtMs = [...ids].map((id) => (BigInt(id) >> 22n) + twitterEpochMs);
+for (let i = 1; i < postedAtMs.length; i++) {
+  const gapMs = postedAtMs[i] - postedAtMs[i - 1];
+  if (gapMs < 600_000n)
+    refuse(`posts ${i} and ${i + 1} are only ${gapMs / 1000n}s apart, under 10 minutes`);
+}
 
 mkdirSync(outputDir, { recursive: true });
 copyFileSync(sourcePath, join(outputDir, "POSTS.json"));
