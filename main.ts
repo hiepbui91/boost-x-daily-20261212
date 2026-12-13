@@ -43,6 +43,7 @@ if (posts.length < 1 || posts.length > 4)
 const shape = /^https:\/\/x\.com\/([A-Za-z0-9_]{1,15})\/status\/([0-9]+)$/;
 const handles = new Set<string>();
 const ids = new Set<string>();
+let previousId: bigint | null = null;
 
 for (const entry of posts) {
   if (typeof entry !== "string") refuse("every address must be a string");
@@ -52,6 +53,12 @@ for (const entry of posts) {
   handles.add(m[1].toLowerCase());
   if (ids.has(m[2])) refuse(`status id listed twice: ${m[2]}`);
   ids.add(m[2]);
+  // X ids grow with time, and the list is in play-code (posting) order,
+  // so each later address must carry a larger id than the one before it.
+  const numericId = BigInt(m[2]);
+  if (previousId !== null && numericId <= previousId)
+    refuse(`post addresses out of chronological order at: ${entry}`);
+  previousId = numericId;
 }
 
 if (handles.size !== 1)
