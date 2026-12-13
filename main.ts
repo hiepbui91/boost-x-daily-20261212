@@ -49,7 +49,8 @@ for (const entry of posts) {
   if (typeof entry !== "string") refuse("every address must be a string");
   const m = shape.exec(entry);
   if (!m) refuse(`not an X post address: ${entry}`);
-  if (m[2].length < 10) refuse(`status id too short to be real: ${entry}`);
+  if (m[2].length < 10 || m[2].length > 19)
+    refuse(`status id has an implausible length: ${entry}`);
   handles.add(m[1].toLowerCase());
   if (ids.has(m[2])) refuse(`status id listed twice: ${m[2]}`);
   ids.add(m[2]);
